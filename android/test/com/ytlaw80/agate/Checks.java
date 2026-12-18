@@ -62,6 +62,8 @@ public class Checks extends Instrumentation {
     void tests()throws Exception{
         Intent intent=new Intent(getTargetContext(),Main.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TASK);
         app=(Main)startActivitySync(intent);waitForIdleSync();
+        run(()->{if(app.consent!=null&&app.consent.isShowing())app.consent.cancel();});
+        ok("off".equals(app.firstRun.update("state")),"dismiss first run without consent");
         fixtures=new File(app.getCacheDir(),"checks");
         ok(app.abi.equals("android64")&&get(app.root,"폴더 선택")!=null,"ARM64 launch");
         snapshot("start");

@@ -19,3 +19,5 @@ Reports · 분석 결과 / Backups · 백업 / Downloads 및 Unverified · 받�
 정적 검사는 실사용 보증이 아닙니다.
 GD 2.2091 바인딩 비교용 지문 출처 https://github.com/geode-sdk/bindings
 개별 모드의 저작자와 라이선스 및 공개 소스는 홈페이지 이식본 다운로드 항목을 참고하세요.
+
+최초 실행 통계는 선택 사항입니다. 동의하면 OS 종류, 앱 버전, 임의의 중복 방지 값만 보냅니다. 자세한 사항은 PRIVACY.md를 참고하세요.

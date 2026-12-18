@@ -240,6 +240,9 @@ def change(action,mods,mid,token):
     return dict(items=[],message='이식본 적용 완료 · 원본 복구 가능')
 
 def dispatch(action,*args):
+    if action=='first-run':
+        from first_run import update
+        return dict(items=[],message=update(BASE,agate.VERSION,*args))
     if action in ('search','discover','download'):
         return command([action,*args])
     mods=folder()

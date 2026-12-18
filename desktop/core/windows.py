@@ -111,6 +111,34 @@ def perform(original=False):
     args=('download','win',kind,row['id'],row['version'],row['token'] if kind=='port' else row['original'])
     run(args+((active_query[0],) if kind=='candidate' else ()),opened)
 
+def receipt(action):
+    try:
+        return core.dispatch('first-run',action)['message']
+    except (OSError,ValueError,TypeError):
+        return 'unavailable'
+
+def privacy(startup=False):
+    state=receipt('state')
+    if state=='ask' or (not startup and state=='off'):
+        agreed=messagebox.askyesno('Agate · 최초 실행 통계',
+            'Agate의 최초 실행 통계에 참여할까요?\n\n'
+            '운영체제 종류, 앱 버전, 무작위 중복 방지 값만 Agate 서버에 한 번 보내요. '
+            '계정, 기기 번호, 모드 목록, 오류 기록은 보내지 않아요.\n\n'
+            '실패하면 7일 동안 앱을 열 때 재시도해요. 통계 설정에서 중단할 수 있어요. '
+            '이미 합산된 기록은 개별 삭제할 수 없어요. 거절해도 모든 기능을 쓸 수 있어요.',
+            default='no',parent=root)
+        state=receipt('accept' if agreed else 'decline')
+        startup=True
+    if state=='pending':
+        if startup:
+            threading.Thread(target=receipt,args=('send',),daemon=True).start()
+        elif messagebox.askyesno('최초 실행 통계','전송 대기 중이에요. 이후 재시도를 중단할까요?',
+                                  default='no',parent=root):
+            receipt('decline')
+    elif not startup:
+        messagebox.showinfo('최초 실행 통계',{'sent':'전송을 마쳤어요. 더 이상 전송하지 않아요.',
+                'expired':'재시도가 종료됐어요. 더 이상 전송하지 않아요.'}.get(state,'설정을 읽을 수 없어요. 전송하지 않았어요.'),parent=root)
+
 head=bar()
 ttk.Label(head,text='Agate',font=('Segoe UI',21,'bold')).pack(side='left',padx=(0,25))
 button(head,'모드 관리',manage)
@@ -148,6 +176,7 @@ tree.bind('<<TreeviewSelect>>',update)
 detail=tk.StringVar()
 ttk.Label(body,textvariable=detail,wraplength=675).pack(anchor='w',pady=8)
 actions=bar()
+ttk.Button(actions,text='통계 설정',command=privacy).pack(side='right',padx=5)
 first=button(actions,'이식본 적용',perform)
 second=button(actions,'원본 받기',lambda:perform(True))
 ttk.Label(actions,text='이식 대상   GD 2.2091 · Geode 6.1.0').pack(side='right')
@@ -155,4 +184,5 @@ ttk.Label(body,textvariable=notice,wraplength=680).pack(anchor='w')
 root.protocol('WM_DELETE_WINDOW',lambda:root.destroy() if not busy else messagebox.showinfo('Agate','작업이 끝난 뒤 닫아 주세요.'))
 poll()
 manage()
+root.after_idle(lambda:privacy(True))
 root.mainloop()

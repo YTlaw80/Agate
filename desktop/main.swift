@@ -281,6 +281,45 @@ struct DiscoveryPanel: View {
     }
 }
 
+@MainActor
+func privacy(startup: Bool) {
+    DispatchQueue.global(qos: .utility).async {
+        let state = (try? request(["first-run","state"]).message) ?? "unavailable"
+        DispatchQueue.main.async {
+            let alert = NSAlert()
+            alert.messageText = "최초 실행 통계"
+            if state == "ask" || (!startup && state == "off") {
+                alert.messageText = "Agate의 최초 실행 통계에 참여할까요?"
+                alert.informativeText = "운영체제 종류, 앱 버전, 무작위 중복 방지 값만 Agate 서버에 한 번 보내요. 계정, 기기 번호, 모드 목록, 오류 기록은 보내지 않아요.\n\n실패하면 7일 동안 앱을 열 때 재시도해요. 통계 설정에서 중단할 수 있어요. 이미 합산된 기록은 개별 삭제할 수 없어요. 거절해도 모든 기능을 쓸 수 있어요."
+                alert.addButton(withTitle:"참여 안 함").keyEquivalent = "\u{1b}"
+                alert.addButton(withTitle:"한 번 보내기")
+                let choice = alert.runModal() == .alertSecondButtonReturn ? "accept" : "decline"
+                DispatchQueue.global(qos: .utility).async {
+                    let saved = try? request(["first-run", choice])
+                    if choice == "accept" && saved?.message == "pending" {
+                        _ = try? request(["first-run","send"])
+                    }
+                }
+            } else if state == "pending" {
+                if startup {
+                    DispatchQueue.global(qos: .utility).async { _ = try? request(["first-run","send"]) }
+                } else {
+                    alert.informativeText = "전송 대기 중이에요. 이후 재시도를 중단할까요?"
+                    alert.addButton(withTitle:"유지")
+                    alert.addButton(withTitle:"재시도 중단")
+                    if alert.runModal() == .alertSecondButtonReturn {
+                        _ = try? request(["first-run","decline"])
+                    }
+                }
+            } else if !startup {
+                alert.informativeText = state == "sent" ? "전송을 마쳤어요. 더 이상 전송하지 않아요." :
+                    state == "expired" ? "재시도가 종료됐어요. 더 이상 전송하지 않아요." : "통계 설정을 읽을 수 없어요."
+                alert.runModal()
+            }
+        }
+    }
+}
+
 struct Panel: View {
     @State private var discovering = false
     @StateObject var model = Manager()
@@ -354,6 +393,7 @@ struct Panel: View {
                 Text("게임을 종료해도 이식본은 유지됩니다. 되돌리려면 원본 복구를 누르세요.")
                     .foregroundColor(.secondary)
                 Spacer()
+                Button("통계 설정") { privacy(startup: false) }.buttonStyle(UtilityButton())
                 Button("백업 폴더") {
                     NSWorkspace.shared.open(FileManager.default.homeDirectoryForCurrentUser
                         .appendingPathComponent("Library/Application Support/Agate/Desktop/Backups"))
@@ -385,4 +425,5 @@ window.minSize = NSSize(width:780,height:470)
 window.center()
 window.makeKeyAndOrderFront(nil)
 app.activate(ignoringOtherApps: true)
+DispatchQueue.main.async { privacy(startup: true) }
 app.run()

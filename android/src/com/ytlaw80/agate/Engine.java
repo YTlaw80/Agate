@@ -152,7 +152,7 @@ final class Engine {
     static String get(String url,OutputStream out,int limit)throws Exception{
         HttpURLConnection c=(HttpURLConnection)new URL(url).openConnection();
         c.setConnectTimeout(12000);c.setReadTimeout(20000);c.setInstanceFollowRedirects(false);
-        c.setRequestProperty("User-Agent","Agate-Android/0.1.0");c.setRequestProperty("Accept-Encoding","identity");
+        c.setRequestProperty("User-Agent","Agate-Android/0.1.1");c.setRequestProperty("Accept-Encoding","identity");
         try{
             int code=c.getResponseCode();
             require(code==200,"Geode 응답 오류 ("+code+")");

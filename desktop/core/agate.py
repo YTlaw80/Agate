@@ -18,7 +18,7 @@ from compatibility import inspect, resolve, version
 from package_scan import SUFFIX, read_bindings, read_supplement
 
 ROOT = Path(__file__).resolve().parent
-VERSION = '0.13.1'
+VERSION = '0.13.2'
 LABELS = {'match': '조건 충족', 'review': '확인 필요', 'blocked': '조건 불일치', 'error': '분석 오류'}
 
 

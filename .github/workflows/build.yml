@@ -33,7 +33,7 @@ jobs:
         with:
           python-version: '3.14'
       - name: Test scanner
-        run: python -B -m unittest test_agate
+        run: python -B -m unittest test_agate test_first_run
         env:
           PYTHONPATH: core
       - name: Build Windows x64 and check embedded Tk
@@ -74,6 +74,7 @@ jobs:
           export JAVA_HOME="$JAVA_HOME_21_X64"
           export PATH="$JAVA_HOME/bin:$PATH"
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"
+          bash android/check.sh
           bash android/build.sh preview
           cd android/build
           sha256sum *-preview.apk > SHA256SUMS.txt

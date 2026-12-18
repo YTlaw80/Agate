@@ -22,6 +22,33 @@ public final class Main extends Activity {
     final ExecutorService worker=Executors.newSingleThreadExecutor();
     LinearLayout root,body; ScrollView scroll;
     Storage storage;
+    FirstRun firstRun;
+    AlertDialog consent;
+    void sendReceipt(){
+        new Thread(()->firstRun.update("send"),"Agate first run").start();
+    }
+    void privacy(boolean startup){
+        if(isFinishing()||isDestroyed()||firstRun==null)return;
+        String state=firstRun.update("state");
+        AlertDialog.Builder b=new AlertDialog.Builder(this).setTitle("최초 실행 통계");
+        if(state.equals("ask")||(!startup&&state.equals("off"))){
+            consent=b.setTitle("Agate의 최초 실행 통계에 참여할까요?")
+             .setMessage("운영체제 종류, 앱 버전, 무작위 중복 방지 값만 Agate 서버에 한 번 보내요. 계정, 기기 번호, 모드 목록, 오류 기록은 보내지 않아요.\n\n실패하면 7일 동안 앱을 열 때 재시도해요. 통계 설정에서 중단할 수 있어요. 이미 합산된 기록은 개별 삭제할 수 없어요. 거절해도 모든 기능을 쓸 수 있어요.")
+             .setNegativeButton("참여 안 함",(d,i)->firstRun.update("decline"))
+             .setOnCancelListener(d->firstRun.update("decline"))
+             .setPositiveButton("한 번 보내기",(d,i)->{
+                if(firstRun.update("accept").equals("pending"))sendReceipt();
+             }).show();
+        }else if(state.equals("pending")){
+            if(startup)sendReceipt();
+            else b.setMessage("전송 대기 중이에요. 이후 재시도를 중단할까요?")
+              .setNegativeButton("유지",null).setPositiveButton("재시도 중단",(d,i)->firstRun.update("decline")).show();
+        }else if(!startup){
+            b.setMessage(state.equals("sent")?"전송을 마쳤어요. 더 이상 전송하지 않아요.":
+              state.equals("expired")?"재시도가 종료됐어요. 더 이상 전송하지 않아요.":"설정을 읽을 수 없어 전송하지 않았어요.")
+              .setPositiveButton("확인",null).show();
+        }
+    }
     int tab,version,page=1;
     boolean busy=false;
     String abi="android64",query="",exportHash="",message="";
@@ -68,7 +95,13 @@ public final class Main extends Activity {
                 v.setPadding(edges.left,edges.top,edges.right,edges.bottom);
             }return i;
         });
+        try{
+            String release=getPackageManager().getPackageInfo(getPackageName(),0).versionName;
+            boolean debug=(getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE)!=0;
+            firstRun=new FirstRun(getNoBackupFilesDir(),release,debug?(v,k)->false:FirstRun::post);
+        }catch(Exception ignored){}
         setContentView(root);if(tab==2)open(2);else render();
+        root.post(()->privacy(true));
     }
     @Override protected void onSaveInstanceState(Bundle b){super.onSaveInstanceState(b);b.putString("abi",abi);b.putString("export",exportHash);b.putInt("tab",tab);}
     @Override protected void onDestroy(){worker.shutdownNow();super.onDestroy();}
@@ -101,6 +134,7 @@ public final class Main extends Activity {
         }
         if(busy){add(body,new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal),-1,dp(14),10).setIndeterminate(true);return;}
         if(tab==0)analysis();else if(tab==1)searchPanel();else library();
+        if(tab==0&&firstRun!=null)action(body,"통계 설정",CARD,MUTED,18,()->privacy(false));
     }
     void cpu(){
         new AlertDialog.Builder(this).setTitle("분석할 게임 아키텍처").setItems(new String[]{"ARM64 · 64비트","ARM32 · 32비트"},(d,i)->{
