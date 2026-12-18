@@ -139,12 +139,62 @@ def privacy(startup=False):
         messagebox.showinfo('최초 실행 통계',{'sent':'전송을 마쳤어요. 더 이상 전송하지 않아요.',
                 'expired':'재시도가 종료됐어요. 더 이상 전송하지 않아요.'}.get(state,'설정을 읽을 수 없어요. 전송하지 않았어요.'),parent=root)
 
+incident_jobs=queue.Queue()
+
+def incident_work(*args):
+    def work():
+        try: incident_jobs.put((args[0],core.dispatch('incidents',*args)))
+        except Exception: incident_jobs.put((args[0],None))
+    threading.Thread(target=work,daemon=True).start()
+
+def incident_poll():
+    root.after(200,incident_poll)
+    if incident_jobs.empty():return
+    cmd,out=incident_jobs.get_nowait()
+    if not out:
+        if cmd!='scan':messagebox.showwarning('모드 오류 제보','설정을 확인할 수 없어요. 잠시 후 다시 시도하세요.')
+        return
+    if cmd in ('scan','accept','skip') and out['items']:
+        row=out['items'][0]
+        choice=messagebox.askyesnocancel('모드 오류 제보 · 전송 전 확인',
+            row['detail']+'\n\n이 요약과 무작위 사건 번호만 보낼까요? 스택만으로 원인을 확정할 수 없어요.\n아니요를 누르면 삭제하고 취소하면 보류해요.',default='cancel',parent=root)
+        if choice is not None:incident_work('accept' if choice else 'skip',row['id'])
+    elif cmd in ('auto','review','off'):
+        messagebox.showinfo('모드 오류 제보','설정을 저장했어요. 기존 대기열은 비웠어요.',parent=root)
+
+def incident_settings():
+    try:out=core.dispatch('incidents','state')
+    except Exception:
+        messagebox.showwarning('모드 오류 제보','설정을 읽을 수 없어요. 잠시 후 다시 시도하세요.')
+        return
+    win=tk.Toplevel(root)
+    win.title('모드 오류 제보')
+    win.transient(root)
+    win.grab_set()
+    area=ttk.Frame(win,padding=18)
+    area.pack()
+    modes={'off':'꺼짐','review':'보내기 전에 확인','auto':'요약만 자동 전송'}
+    ttk.Label(area,text=modes[out['message']]+' · 대기 '+str(out['page'])+'건',font=('Malgun Gothic',12,'bold')).pack(anchor='w')
+    ttk.Label(area,text=(out.get('archive') or '')+'\n선택한 Geode crashlogs 또는 logs 폴더에서 동의 후 새로 생긴 .log만 앱 실행 때 확인해요. 모드 ID와 버전, OS, GD·Geode 버전, 오류 종류와 근거, 임의의 사건 번호만 보내요. 원본 로그와 경로는 보내지 않아요.\n\n자동 전송은 로더가 한 모드의 실패를 명시한 경우만 가능해요. 크래시는 먼저 확인해요. 설정을 바꾸거나 끄면 대기 중인 요약을 지워요.',wraplength=420,justify='left').pack(pady=12)
+    def choose(mode):
+        folder=filedialog.askdirectory(parent=win,title='Geode 로그 폴더 선택',mustexist=True)
+        if folder:
+            win.destroy()
+            incident_work(mode,folder)
+    for mode in ('review','auto'):
+        ttk.Button(area,text=modes[mode]+' · 폴더 선택',command=lambda m=mode:choose(m)).pack(fill='x',pady=3)
+    if out['message']!='off':
+        ttk.Button(area,text='지금 확인 및 재시도',command=lambda:(win.destroy(),incident_work('scan'))).pack(fill='x',pady=3)
+        ttk.Button(area,text='끄고 대기열 삭제',command=lambda:(win.destroy(),incident_work('off'))).pack(fill='x',pady=3)
+    ttk.Button(area,text='닫기',command=win.destroy).pack(fill='x',pady=3)
+
 head=bar()
 ttk.Label(head,text='Agate',font=('Segoe UI',21,'bold')).pack(side='left',padx=(0,25))
 button(head,'모드 관리',manage)
 button(head,'모드 폴더 선택',choose)
 button(head,'호환성 분석',lambda:run(('scan',),opened))
 button(head,'공개 이식본',browse)
+button(head,'모드 오류 제보',incident_settings)
 ttk.Label(body,textvariable=location,wraplength=670).pack(anchor='w')
 f=bar()
 ttk.Label(f,text='원본 GD').pack(side='left')
@@ -184,5 +234,6 @@ ttk.Label(body,textvariable=notice,wraplength=680).pack(anchor='w')
 root.protocol('WM_DELETE_WINDOW',lambda:root.destroy() if not busy else messagebox.showinfo('Agate','작업이 끝난 뒤 닫아 주세요.'))
 poll()
 manage()
-root.after_idle(lambda:privacy(True))
+incident_poll()
+root.after_idle(lambda:(privacy(True),incident_work('scan')))
 root.mainloop()

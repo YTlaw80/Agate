@@ -23,6 +23,7 @@ public final class Main extends Activity {
     LinearLayout root,body; ScrollView scroll;
     Storage storage;
     FirstRun firstRun;
+    Incidents incidents;
     AlertDialog consent;
     void sendReceipt(){
         new Thread(()->firstRun.update("send"),"Agate first run").start();
@@ -98,10 +99,16 @@ public final class Main extends Activity {
         try{
             String release=getPackageManager().getPackageInfo(getPackageName(),0).versionName;
             boolean debug=(getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE)!=0;
+            incidents=new Incidents(this,debug);
             firstRun=new FirstRun(getNoBackupFilesDir(),release,debug?(v,k)->false:FirstRun::post);
         }catch(Exception ignored){}
         setContentView(root);if(tab==2)open(2);else render();
-        root.post(()->privacy(true));
+        root.post(()->{
+            privacy(true);
+            if(incidents==null)return;
+            if(consent!=null&&consent.isShowing())consent.setOnDismissListener(d->{if(!isDestroyed())incidents.scan(null,false);});
+            else incidents.scan(null,false);
+        });
     }
     @Override protected void onSaveInstanceState(Bundle b){super.onSaveInstanceState(b);b.putString("abi",abi);b.putString("export",exportHash);b.putInt("tab",tab);}
     @Override protected void onDestroy(){worker.shutdownNow();super.onDestroy();}
@@ -134,6 +141,7 @@ public final class Main extends Activity {
         }
         if(busy){add(body,new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal),-1,dp(14),10).setIndeterminate(true);return;}
         if(tab==0)analysis();else if(tab==1)searchPanel();else library();
+        if(tab==0&&incidents!=null)action(body,"모드 오류 제보",CARD,MUTED,18,incidents::settings);
         if(tab==0&&firstRun!=null)action(body,"통계 설정",CARD,MUTED,18,()->privacy(false));
     }
     void cpu(){
@@ -178,6 +186,7 @@ public final class Main extends Activity {
         super.onActivityResult(code,status,data);
         if(status!=RESULT_OK||data==null)return;
         Uri uri=data.getData();
+        if(code>=Incidents.REVIEW&&code<=Incidents.MANUAL){if(incidents!=null)incidents.selected(code,uri);return;}
         if(code==3&&uri!=null){
             String hash=exportHash;
             job("파일 저장 중",()->{storage.export(hash,uri);return "원본 파일을 내보냈어요.";},s->message=s);

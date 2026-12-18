@@ -33,7 +33,7 @@ jobs:
         with:
           python-version: '3.14'
       - name: Test scanner
-        run: python -B -m unittest test_agate test_first_run
+        run: python -B -m unittest test_agate test_first_run test_incidents
         env:
           PYTHONPATH: core
       - name: Build Windows x64 and check embedded Tk

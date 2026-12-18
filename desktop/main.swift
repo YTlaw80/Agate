@@ -286,6 +286,7 @@ func privacy(startup: Bool) {
     DispatchQueue.global(qos: .utility).async {
         let state = (try? request(["first-run","state"]).message) ?? "unavailable"
         DispatchQueue.main.async {
+            defer { if startup { incidentTask(["scan"]) } }
             let alert = NSAlert()
             alert.messageText = "최초 실행 통계"
             if state == "ask" || (!startup && state == "off") {
@@ -314,6 +315,64 @@ func privacy(startup: Bool) {
             } else if !startup {
                 alert.informativeText = state == "sent" ? "전송을 마쳤어요. 더 이상 전송하지 않아요." :
                     state == "expired" ? "재시도가 종료됐어요. 더 이상 전송하지 않아요." : "통계 설정을 읽을 수 없어요."
+                alert.runModal()
+            }
+        }
+    }
+}
+
+@MainActor
+func incidentTask(_ args: [String]) {
+    DispatchQueue.global(qos: .utility).async {
+        let result = try? request(["incidents"] + args)
+        DispatchQueue.main.async {
+            let alert = NSAlert()
+            alert.messageText = "모드 오류 제보"
+            guard let result, result.error == nil else {
+                if args.first != "scan" {
+                    alert.informativeText = "설정을 확인할 수 없어요. 잠시 후 다시 시도하세요."
+                    alert.runModal()
+                }
+                return
+            }
+            if ["scan","accept","skip"].contains(args[0]) {
+                guard let row = result.items.first else { return }
+                alert.informativeText = row.detail + "\n\n이 요약과 임의의 사건 번호만 보낼까요? 스택만으로 원인을 확정할 수 없어요."
+                alert.addButton(withTitle:"보류").keyEquivalent = "\u{1b}"
+                alert.addButton(withTitle:"보내기")
+                alert.addButton(withTitle:"삭제")
+                let choice = alert.runModal()
+                if choice == .alertSecondButtonReturn { incidentTask(["accept",row.id]) }
+                if choice == .alertThirdButtonReturn { incidentTask(["skip",row.id]) }
+            } else if args[0] == "state" {
+                let mode = result.message ?? "off"
+                let title = mode == "auto" ? "요약만 자동 전송" : (mode == "review" ? "보내기 전에 확인" : "꺼짐")
+                alert.informativeText = title + " · 대기 \(result.page ?? 0)건\n" + (result.archive ?? "") +
+                    "\n\n선택한 Geode crashlogs 또는 logs 폴더에서 동의 후 새로 생긴 .log만 앱 실행 때 확인해요. 모드 ID와 버전, OS, GD·Geode 버전, 오류 종류와 근거, 임의의 사건 번호만 보내요. 원본 로그와 경로는 보내지 않아요.\n\n로더가 한 모드의 실패를 명시한 경우만 자동으로 보내요. 크래시는 먼저 확인해요. 설정 변경 시 대기 중인 요약을 지워요."
+                alert.addButton(withTitle:"닫기")
+                alert.addButton(withTitle:"보내기 전에 확인 · 폴더 선택")
+                alert.addButton(withTitle:"요약만 자동 전송 · 폴더 선택")
+                if mode != "off" {
+                    alert.addButton(withTitle:"지금 확인 및 재시도")
+                    alert.addButton(withTitle:"끄고 대기열 삭제")
+                }
+                let choice = alert.runModal().rawValue
+                switch choice {
+                case 1001,1002:
+                    break
+                case 1003: incidentTask(["scan"]); return
+                case 1004: incidentTask(["off"]); return
+                default: return
+                }
+                let panel = NSOpenPanel()
+                panel.canChooseFiles = false
+                panel.canChooseDirectories = true
+                panel.prompt = "이 폴더 사용"
+                if panel.runModal() == .OK, let url = panel.url {
+                    incidentTask([choice == 1001 ? "review" : "auto",url.path])
+                }
+            } else {
+                alert.informativeText = "설정을 저장했어요. 기존 대기열은 비웠어요."
                 alert.runModal()
             }
         }
@@ -393,6 +452,7 @@ struct Panel: View {
                 Text("게임을 종료해도 이식본은 유지됩니다. 되돌리려면 원본 복구를 누르세요.")
                     .foregroundColor(.secondary)
                 Spacer()
+                Button("모드 오류 제보") { incidentTask(["state"]) }.buttonStyle(UtilityButton())
                 Button("통계 설정") { privacy(startup: false) }.buttonStyle(UtilityButton())
                 Button("백업 폴더") {
                     NSWorkspace.shared.open(FileManager.default.homeDirectoryForCurrentUser

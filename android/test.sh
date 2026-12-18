@@ -22,7 +22,7 @@ jar cf "$work/test.jar" -C "$work/test-classes" .
 zip -qj "$work/test.apk" "$work/dex/classes.dex"
 "$BT/zipalign" -f 4 "$work/test.apk" "$work/aligned.apk"
 "$BT/apksigner" sign --ks build/debug.keystore --ks-pass pass:android --out "$work/test-signed.apk" "$work/aligned.apk"
-"${ADB[@]}" install -r build/Agate-0.1.1-debug.apk
+"${ADB[@]}" install -r build/Agate-0.1.2-debug.apk
 "${ADB[@]}" install -r "$work/test-signed.apk"
 pkg=com.ytlaw80.agate
 "${ADB[@]}" shell run-as "$pkg" mkdir -p cache/checks
@@ -35,7 +35,7 @@ done
 grep -q 'PASS reload verified library' build/test.log
 "${ADB[@]}" uninstall com.ytlaw80.agate.tests
 "${ADB[@]}" shell run-as "$pkg" rm -r cache/checks
-"${ADB[@]}" install -r build/Agate-0.1.1-preview.apk
+"${ADB[@]}" install -r build/Agate-0.1.2-preview.apk
 "${ADB[@]}" shell am start -W -n "$pkg/.Main" | tee build/launch.log
 grep -q 'Status: ok' build/launch.log
 "${ADB[@]}" shell pidof "$pkg"

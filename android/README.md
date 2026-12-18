@@ -1,4 +1,4 @@
-# Agate Android 0.1.1
+# Agate Android 0.1.2
 
 Android 9 이상용 네이티브 Java 앱. Python과 Google Play 서비스가 필요 없다. 이 버전은 개인 테스트용 키로 서명한 미리보기다. 공개 릴리스에는 별도의 보안 관리형 서명 키를 사용하고 다른 서명으로 전환하기 전에 보관함을 내보낸다.
 
@@ -19,6 +19,6 @@ JDK 21 및 Android SDK Platform 35와 Build Tools 35.0.0을 준비하고 ANDROID
 bash build.sh
 ```
 
-build/Agate-0.1.1-preview.apk가 생성된다. build/debug.keystore는 테스트 전용이며 저장소에 커밋하거나 배포하지 않는다.
+build/Agate-0.1.2-preview.apk가 생성된다. build/debug.keystore는 테스트 전용이며 저장소에 커밋하거나 배포하지 않는다.
 
 전용 테스트 에뮬레이터 Agate15 (ARM64, emulator-5580)를 실행한 뒤 Android SDK 도구와 Python 3을 PATH에 두고 `bash test.sh`를 실행할 수 있다. 테스트는 합성한 ELF 헤더를 사용한다. 실제 Geode API로 Bongo Cat을 검색하고 테스트 보관함으로 내려받는다. 테스트 기기에 앱을 설치하고 검사 도구를 제거하므로 기존 앱이나 저장 자료가 없는 기기를 사용한다. 게임 내 실행과 실제 게임 폴더 접근은 검사하지 않는다.

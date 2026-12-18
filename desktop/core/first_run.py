@@ -13,14 +13,14 @@ URL = 'https://agate.ytlaw80.com/api/installs'
 WEEK = 7 * 86400
 
 
-def post(payload):
+def post(payload, url=URL):
     # Use OS trust roots. No redirects, cookie jar, curl config or token in argv.
     exe = str(Path(os.environ['SystemRoot'])/'System32/curl.exe') if os.name == 'nt' else '/usr/bin/curl'
     result = subprocess.run([
         exe, '-q', '--silent', '--fail', '--proto', '=https', '--max-time', '7',
         '--max-filesize', '512', '--header', 'Content-Type: application/json',
         '--header', 'X-Agate: 1', '--user-agent', 'Agate', '--data-binary', '@-',
-        '--write-out', '%{http_code}', URL
+        '--write-out', '%{http_code}', url
     ], input=json.dumps(payload).encode(), capture_output=True, timeout=9,
         creationflags=0x08000000 if os.name == 'nt' else 0)
     return (result.returncode == 0 and result.stdout[-3:] == b'200' and

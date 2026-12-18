@@ -12,7 +12,7 @@ case "$variant" in
     preview) flag= ;;
     *) echo "Usage: bash build.sh [debug|preview]"; exit 2 ;;
 esac
-apk="build/Agate-0.1.1-$variant.apk"
+apk="build/Agate-0.1.2-$variant.apk"
 work=$(mktemp -d "$PWD/build/temp.XXXXXXXX")
 trap 'rm -rf "$work"' EXIT
 if [[ ! -f build/debug.keystore ]]; then

@@ -68,7 +68,7 @@ def main():
     core = app/('core' if WIN else 'Resources')
     (core/'data').mkdir(parents=True)
     for f in ('agate.py','desktop.py','port_session.py','package_scan.py',
-              'compatibility.py','first_run.py','report.html','catalog.json'):
+              'compatibility.py','first_run.py','incidents.py','report.html','catalog.json'):
         shutil.copyfile(Path('core')/f, core/f)
     shutil.copyfile(Path('core/data')/(PLATFORM+'.json'), core/'data/2.2091.json')
     render(ROOT/(PLATFORM+'-readme.txt'), OUTPUT/'README.txt')

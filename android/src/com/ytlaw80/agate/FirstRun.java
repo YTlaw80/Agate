@@ -22,7 +22,11 @@ final class FirstRun {
         this.sender=sender;
     }
     static boolean post(String version,String token) throws IOException {
-        URL url=new URL("https://agate.ytlaw80.com/api/installs");
+        String body="{\"platform\":\"android\",\"version\":\""+version+"\",\"token\":\""+token+"\"}";
+        return submit(false,body);
+    }
+    static boolean submit(boolean incident,String body) throws IOException {
+        URL url=new URL("https://agate.ytlaw80.com/api/"+(incident?"incidents":"installs"));
         HttpsURLConnection c=(HttpsURLConnection)url.openConnection();
         try {
             c.setInstanceFollowRedirects(false);
@@ -34,7 +38,6 @@ final class FirstRun {
             c.setRequestProperty("X-Agate","1");
             c.setUseCaches(false);
             c.setDoOutput(true);
-            String body="{\"platform\":\"android\",\"version\":\""+version+"\",\"token\":\""+token+"\"}";
             try(OutputStream out=c.getOutputStream()){out.write(body.getBytes(StandardCharsets.UTF_8));}
             if(c.getResponseCode()!=200)return false;
             try(InputStream in=c.getInputStream()){
