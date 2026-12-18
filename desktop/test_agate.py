@@ -40,6 +40,16 @@ class ScannerTest(unittest.TestCase):
         return row
 
     def test_zstd_stream_window_and_output_limit(self):
+        if hasattr(zipfile, 'ZIP_ZSTANDARD'):
+            from package_scan import member
+            body = b'abc' * 100000
+            with zipfile.ZipFile(self.root/'sample.zip','w',compression=zipfile.ZIP_ZSTANDARD) as z:
+                z.writestr('chunk',body)
+            with zipfile.ZipFile(self.root/'sample.zip') as z:
+                self.assertEqual(member(z,'chunk',len(body)),body)
+                with self.assertRaises(ValueError):
+                    member(z,'chunk',40)
+            return
         try:
             import zstandard as zstd
         except ImportError:
@@ -118,7 +128,7 @@ class ScannerTest(unittest.TestCase):
         self.mod('old',id='test.a',binary=image()+marker(2))
         rows=resolve([inspect(self.root/'old.geode',self.env,table,set())])
         self.mod('new',binary=binary,**opts)
-        (self.root/'new.geode').rename(self.root/'test.a.geode')
+        (self.root/'new.geode').replace(self.root/'test.a.geode')
         before=json.dumps(rows,sort_keys=True)
         compare_previews(rows,self.root,self.env,table,set(),None)
         outcome=rows[0].pop('preview')
