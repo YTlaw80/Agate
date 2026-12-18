@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Agate · 모드 호환성</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--bg:#0b1019;--card:#121b29;--edge:#253243;--muted:#a1afc3;--cyan:#54e1d4;--tone:#a2bdff}
+body{margin:0;background:var(--bg);color:#f1f6ff;font:15px/1.55 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all;overflow-wrap:anywhere}
+button,input,select{font:inherit;color:inherit;background:transparent;border:0}
+button,select,summary{cursor:pointer}
+button:focus-visible,summary:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+header,.bar,.brand,.targets,.toolbar,.chips,.mod,.tile,.end,.info summary{display:flex;align-items:center;gap:12px}
+header{height:72px;border-bottom:1px solid var(--edge);background:#0e1521}
+.page{width:min(1130px,92%);margin:auto}
+.bar,.toolbar,.end{justify-content:space-between}
+.brand{font-size:25px;font-weight:740;letter-spacing:-1px;gap:10px}
+.brand svg{width:39px;height:41px}
+.ver,.date,.caption,.notes,small,.end{color:var(--muted);font-size:13px;font-weight:450;letter-spacing:0}
+.ver{margin:4px 0 0 2px;font-size:12px}
+.date{text-align:right;font-variant-numeric:tabular-nums}
+.date a{margin-left:10px;white-space:nowrap;color:var(--cyan);font-size:13px;text-decoration:none}
+.date a:hover{text-decoration:underline}
+.intro{padding:39px 0 25px;position:relative}
+h1{font-size:32px;letter-spacing:-1.2px;line-height:1.2;margin:0 0 12px}
+.targets{color:#b6c6dd;gap:9px;flex-wrap:wrap;font-size:14px}
+.targets span+span:before{content:"·";color:#60728a;margin-right:9px}
+.info{margin-top:12px;font-size:13px;max-width:100%}
+.info summary{color:var(--cyan);width:fit-content;gap:6px}
+summary::-webkit-details-marker{display:none}
+.info summary:after,.chevron{content:"";border:solid currentColor;border-width:0 1.5px 1.5px 0;width:6px;height:6px;transform:rotate(45deg);margin:-4px 3px 0}
+details[open]>.infoTitle:after,.item[open] .chevron{transform:rotate(225deg);margin-top:4px}
+.notes{margin-top:9px;padding:15px 18px;background:#101b29;border-radius:10px;line-height:1.9}
+#stats{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
+.match{--tone:var(--cyan)}.blocked{--tone:#ff9393}.review{--tone:#ffd285}.error{--tone:#cfacff}
+.tile{flex-direction:column;align-items:flex-start;gap:6px;border:1px solid var(--edge);border-radius:14px;background:var(--card);padding:17px 20px;text-align:left;transition:background .15s}
+.tile:hover,summary.row:hover{background:#182437}
+.tile[aria-pressed=true]{border-color:var(--tone);background:color-mix(in srgb,var(--tone) 8%,var(--card))}
+.tile span{font-size:14px;color:#d2deee;font-weight:560}
+.tile strong{font-size:30px;font-weight:650;line-height:1.25;color:var(--tone);font-variant-numeric:tabular-nums}
+.tile span:before,.badge:before{content:"";display:inline-block;width:7px;height:7px;background:var(--tone);border-radius:50%;margin-right:8px;vertical-align:2px}
+.caption{margin:14px 0 30px;line-height:1.7}
+.toolbar{margin-bottom:14px;gap:10px;flex-wrap:wrap}
+h2{font-size:20px;letter-spacing:-.6px;margin:0}
+#amount{color:var(--cyan);margin-left:6px;font-weight:600;font-size:17px}
+.chips{gap:8px}
+.search,select,.end button{border:1px solid #304052;background:#101926;border-radius:10px;font-size:14px}
+.search{display:flex;align-items:center;gap:6px;padding:0 12px;color:#a6bbd5}
+input{height:40px;width:238px;color:#f1f6ff;min-width:0}
+input::placeholder{color:#93a3ba}
+select,.end button{height:42px;padding:0 12px}
+option{background:var(--card)}
+.list{border-radius:15px;border:1px solid var(--edge);overflow:hidden;background:#101825}
+.row{display:grid;align-items:center;grid-template-columns:minmax(0,2.6fr) 1fr 1.26fr .74fr 1.14fr 12px;gap:14px;padding:16px 20px}
+.labels{background:#162131;color:var(--muted);font-size:13px;padding-block:12px}
+.item{border-top:1px solid var(--edge)}
+.item[open] summary.row{background:#152233}
+.mod{min-width:0}
+.mod b{display:block;font-weight:600;font-size:15px;line-height:1.35}
+.mod small{display:block;margin-top:4px;font-size:12px}
+.mark{display:grid;place-items:center;width:38px;height:38px;flex:none;font-size:14px;font-weight:680;background:hsl(var(--h) 42% 19%);color:hsl(var(--h) 80% 79%);border:1px solid hsl(var(--h) 39% 31%);border-radius:11px}
+.num{font-size:14px;color:#c6d4e6;font-variant-numeric:tabular-nums}
+.badge{color:var(--tone);background:color-mix(in srgb, var(--tone) 9%,transparent);padding:5px 10px;font-weight:600;border-radius:8px;font-size:13px;justify-self:start}
+.chevron{color:#98acc6;width:8px;height:8px}
+.detail{padding:18px 24px 22px;background:#0e1621;color:#c7d4e4;font-size:14px}
+.detail p{margin:3px 0 7px}
+.message{color:var(--tone);font-weight:560}
+.trial{margin:14px 0;padding:14px 16px;border-radius:10px;background:#122532;border:1px solid #2d4d5a}
+.trial strong{color:var(--tone)}
+.trial p{margin:5px 0;overflow-wrap:anywhere}
+.trial small{display:block}
+.sub{margin:16px 0 0;border-top:1px solid var(--edge);padding-top:12px}
+.sub summary{color:#b9cbe1}
+.sub .line{display:flex;justify-content:space-between;gap:16px;padding:6px 0;border-bottom:1px solid #1c2837;font-size:13px}
+.line span:first-child{font-family:ui-monospace,monospace}
+.line span:last-child{white-space:nowrap;color:var(--tone)}
+.end{padding:24px 0 46px}
+.empty{padding:44px;text-align:center;color:var(--muted)}
+@media(max-width:850px){
+ .row{grid-template-columns:minmax(0,2fr) 1fr .55fr 1fr 10px;gap:10px;padding:14px}
+ .sdk{display:none}.tile{padding:12px}.tile span:before{display:none}
+}
+@media(max-width:670px){
+ header{height:60px}.brand{font-size:21px}.date,.ver{font-size:11px}.intro{padding:26px 0 20px}h1{font-size:26px}
+ #stats{gap:6px;grid-template-columns:repeat(4,1fr)}.tile{border-radius:10px;padding:10px 4px;align-items:center;gap:5px}
+ .tile:first-child{grid-column:1/-1;flex-direction:row;justify-content:center;gap:10px;padding:6px}
+ .tile strong{font-size:21px}.tile span{font-size:12px}.tile:first-child strong{font-size:16px}
+ .chips{width:100%}.search{min-width:0;flex:1;padding-inline:9px}input{width:100%}select{max-width:40%;padding:0 4px}
+ .row{grid-template-columns:1fr auto 9px;gap:8px;padding:14px 10px}.num,.labels{display:none}
+ .mod{gap:9px}.mark{height:31px;width:31px;font-size:12px}.mod b{font-size:14px}.mod small{font-size:11px}
+ .badge{font-size:12px;padding:4px 6px}.badge:before{display:none}.detail{padding:14px}.caption{margin-bottom:20px}
+}
+</style>
+<header><div class="page bar"><div class="brand">
+<svg viewBox="0 0 48 48" fill="none" stroke-width="3.5" stroke-linejoin="round" aria-hidden="true">
+<path d="M23 3 39 10 45 28 32 43 13 41 3 26 9 11Z" stroke="#4896e9"/>
+<path d="M23 10 34 15 38 27 29 36 17 35 10 25 15 15Z" stroke="#55ded3"/>
+<path d="M23 17 29 20 31 26 26 30 20 29 17 24Z" fill="#affff2" stroke="#affff2"/>
+</svg>Agate <span class="ver" id="version"></span></div><div class="date"><span id="date"></span><br><a hidden href="app-sandbox.html" id="appLink">App Sandbox ↗</a><a hidden href="sandbox.html" id="sandboxLink">기존 격리 검사 ↗</a></div></div></header>
+<main class="page">
+<section class="intro"><h1>모드 호환성 분석</h1><div id="target" class="targets"></div>
+<details class="info"><summary class="infoTitle">분석 기준과 출처</summary><div class="notes" id="sources"></div></details></section>
+<section id="vm" hidden></section>
+<div id="stats" role="group" aria-label="분석 결과 필터"></div>
+<p class="caption">설치 파일을 읽어 비교한 결과입니다. ‘조건 충족’은 검사한 항목에서 문제가 발견되지 않았다는 뜻이며, 실제 실행과 저장 데이터의 안전성을 보장하지 않습니다.</p>
+<div class="toolbar"><h2>설치된 모드 <span id="amount" aria-live="polite"></span></h2>
+<div class="chips"><label class="search"><svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="M15 15 22 22"/></svg>
+<input type="search" aria-label="검색" placeholder="모드 이름, ID, 함수 검색" id="query"></label>
+<select id="enabled" aria-label="활성 상태"><option value="all">모든 상태</option><option value="true">활성 설정</option><option value="false">비활성 설정</option><option value="null">설정 미확인</option></select></div></div>
+<div class="list"><div class="row labels"><span>모드 / 버전</span><span>대상 GD</span><span class="sdk">대상 Geode</span><span>후킹 표식</span><span>판정</span></div><div id="rows"></div></div>
+<div class="end"><span>Agate · 오프라인 정적 분석</span><button id="reset">필터 초기화</button></div>
+</main>
+<script type="application/json" id="data"><!--AGATE_DATA--></script>
+<script>
+'use strict';
+const $ = id=>document.getElementById(id);
+const doc=JSON.parse($('data').textContent), env=doc.target;
+const labels={all:'전체',match:'조건 충족',review:'확인 필요',blocked:'조건 불일치',error:'분석 오류'};
+const states={same:'일치',different:'다름',ambiguous:'같은 주소 중복',unknown:'참조 없음',dynamic:'동적 연결',unchecked:'비교 안 함'};
+const cpu={'mac-arm':'macOS · Apple Silicon','mac-intel':'macOS · Intel',win:'Windows x64',ios:'iOS',android32:'Android 32-bit',android64:'Android 64-bit'};
+function el(parent,tag,cls='',text=''){
+ const n=document.createElement(tag); n.className=cls; n.textContent=text; parent.append(n); return n;
+}
+$('date').textContent=doc.generated.slice(0,16).replace('T',' ')+' 기준';
+$('version').textContent='v'+doc.agate;
+$('appLink').hidden=!doc.app_sandbox_report;
+$('sandboxLink').hidden=!doc.sandbox_report;
+for(const s of ['GD '+(env.gd||'미확인'),'Geode '+(env.geode||'미확인'),cpu[env.platform]]) el($('target'),'span','',s);
+for(const s of ['GD · '+env.sources.gd,'Geode · '+env.sources.geode,'참조 바인딩 · '+(env.bindings||'없음'),...env.notes,'패키지 선언, CPU 헤더, 필수 모드와 충돌 선언을 검사합니다. 후킹 표식은 SDK가 남긴 일부 함수 정보이며 공용 함수가 겹치는 것만으로 충돌로 판단하지 않습니다.']) el($('sources'),'div','',s);
+const trial=doc.trial;
+const cases=trial?.vm?.cases||[];
+if(trial){
+ const box=$('vm');
+ box.hidden=false;
+ box.className='trial '+(trial.status==='passed'?'match':'review');
+ const state={passed:'통과',partial:'일부 보류',built:'빌드 완료 · VM 미실행',failed:'검증 보류'};
+ el(box,'strong','', 'UTM · Rosetta 시험  /  '+state[trial.status]);
+ for(const test of cases){
+  const mod=doc.mods.find(m=>m.id===test.case);
+  const title=test.case==='baseline'?'Geode 기준 시험':mod?.name||test.case;
+  const sample=test.sample[1]==='21'?'터치 수신 순서 2 → 1':test.case==='arcticwoof.level_info_music'&&test.sample[1]==='1'?'설정 읽기 성공':'결과 확인 필요';
+  el(box,'p','',title+' · '+(test.passed?'통과':'보류')+' · 활성 후크 '+test.hooks.length+'개 · '+sample+' · 새 충돌 '+test.crashes+'건');
+  if(test.trace?.length)el(box,'small','',test.trace.join(' → '));
+ }
+ if(trial.error)el(box,'p','message',trial.error);
+ for(const id of trial.skipped)el(box,'p','message','규칙 또는 설치 조건 확인 필요 · '+id);
+ if(trial.host?.changed!==undefined)el(box,'small','', '본체 '+trial.host.files.toLocaleString()+'개 항목 비교 · 변경 '+trial.host.changed+'건'+(trial.vm?.clean?' · VM 임시 모드 정리 완료':''));
+ el(box,'small','','아래 통계는 설치본의 Intel 정적 검사 결과입니다. VM 시험은 임시본만 대상으로 합니다.');
+}
+let filter='all';
+const buttons={},items=[];
+for(const [key,title] of Object.entries(labels)){
+ const b=el($('stats'),'button','tile '+key);buttons[key]=b;
+ el(b,'span','',title);el(b,'strong','',key==='all'?doc.mods.length:doc.counts[key]);
+ b.onclick=()=>{filter=key;update()};
+}
+function section(box,title,lines){
+ if(!lines.length)return;
+ const s=el(box,'details','sub');el(s,'summary','',title+' · '+lines.length);
+ for(const [left,right,cls] of lines){
+  const div=el(s,'div','line '+(cls||''));el(div,'span','',left);el(div,'span','',right);
+ }
+}
+function detail(node,m){
+ const box=el(node,'div','detail');
+ const reasons=[m.error,...m.issues,...m.warnings].filter(Boolean);
+ for(const reason of reasons)el(box,'p','message',reason);
+ if(!reasons.length)el(box,'p','message','검사한 선언 조건에서 불일치가 발견되지 않았습니다.');
+ if(m.preview){
+  const p=m.preview, panel=el(box,'div','trial '+p.status);
+  el(panel,'strong','',p.status==='match'?'임시본 · 표식 일치':'임시본 · 추가 확인 필요');
+  if(p.total!==undefined){
+   const matched=m.hooks.filter(h=>h.comparison==='same').length;
+   el(panel,'p','',`설치본 ${matched}/${m.hooks.length}  →  임시본 ${p.matched}/${p.total}  ·  Geode ${p.geode}`);
+  }
+  for(const name of p.resolved||[])el(panel,'p','',name+' · 임시본에서 일치');
+  for(const warning of p.warnings)el(panel,'p','',warning);
+  const test=cases.find(c=>c.case===m.id);
+  el(panel,'small','',p.file+' · 별도 보관 중 · '+(test?(test.passed?'VM 개별 시험 통과':'VM 시험 보류'):'VM 실행 미확인'));
+ }
+ el(box,'p','',m.id+'  ·  '+m.file);
+ el(box,'p','', '대상 GD '+(m.gd||'—')+'  ·  Geode '+(m.geode||'—')+'  ·  '+(m.enabled===null?'활성 설정 미확인':m.enabled?'활성 설정':'비활성 설정'));
+ if(!m.hooks.length)el(box,'p','notes','확인된 후킹 표식이 없습니다. 일반 함수 호출이나 직접 접근은 이 검사에서 확인할 수 없습니다.');
+ section(box,'의존성',m.dependencies.map(d=>[d.id+' '+d.version,(d.required?'필수':'선택')+' · '+d.state]));
+ section(box,'충돌 선언',m.conflicts.map(d=>[d.id+' '+d.version,d.breaking?'동시 사용 제한':'주의']));
+ const hooks=[...m.hooks].sort((a,b)=>(a.comparison==='same')-(b.comparison==='same'));
+ section(box,'후킹 표식',hooks.map(h=>{
+  const source=h.reference?'보충 자료 · ':h.candidates?'후보 '+h.candidates+'개 · ':'';
+  return [h.name,source+states[h.comparison],h.comparison==='same'?'match':h.comparison==='different'?'blocked':'review'];
+ }));
+}
+for(const m of doc.mods){
+ const node=el($('rows'),'details','item '+m.status);
+ const row=el(node,'summary','row'), mod=el(row,'div','mod');
+ const mark=el(mod,'span','mark',m.name.split(/\s+/).map(x=>x[0]).join('').slice(0,2).toUpperCase());mark.setAttribute('aria-hidden','true');
+ mark.style.setProperty('--h',170+[...m.name].reduce((s,c)=>s+c.charCodeAt(0),0)%128);
+ const title=el(mod,'div');el(title,'b','',m.name);el(title,'small','',[m.version,m.enabled===false?'비활성':'',m.preview?'임시본 비교':''].filter(Boolean).join(' · '));
+ el(row,'span','num',m.gd||'—');el(row,'span','num sdk',m.geode||'—');el(row,'span','num',m.hooks.length||'—');
+ el(row,'span','badge',labels[m.status]);el(row,'span','chevron');
+ const terms=[m.name,m.id,m.file,m.preview?'임시본 비교':'',...m.hooks.map(h=>h.name),...m.issues,...m.warnings].join(' ').toLowerCase();
+ node.ontoggle=()=>{if(node.open && node.childElementCount===1)detail(node,m)};
+ items.push({m,node,terms});
+}
+const empty=el($('rows'),'div','empty','조건에 맞는 모드가 없습니다.');
+function update(){
+ const query=$('query').value.trim().toLowerCase(), enabled=$('enabled').value;
+ let n=0;
+ for(const [key,b] of Object.entries(buttons))b.setAttribute('aria-pressed',key===filter);
+ for(const {m,node,terms} of items){
+  node.hidden=(filter!=='all' && m.status!==filter)||(enabled!=='all' && String(m.enabled)!==enabled)||!terms.includes(query);
+  if(!node.hidden)n++;
+ }
+ empty.hidden=!!n;$('amount').textContent=n+'개';
+}
+$('query').oninput=update;$('enabled').onchange=update;
+$('reset').onclick=()=>{filter='all';$('query').value='';$('enabled').value='all';update()};
+update();
+</script>
+</html>

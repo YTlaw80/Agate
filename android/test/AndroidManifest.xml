@@ -1,0 +1,7 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.ytlaw80.agate.tests">
+  <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="35"/>
+  <application android:label="Agate checks">
+    <provider android:name="com.ytlaw80.agate.FolderFixture" android:authorities="com.ytlaw80.agate.tests.files" android:exported="true"/>
+  </application>
+  <instrumentation android:name="com.ytlaw80.agate.Checks" android:targetPackage="com.ytlaw80.agate"/>
+</manifest>
